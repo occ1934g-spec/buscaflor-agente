@@ -1,0 +1,13 @@
+{
+  "name": "@hnceo/hnceo-tavily",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HNCEO HQ secure Tavily intelligence gateway",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  }
+}
