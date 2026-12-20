@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 from config import Config
 from .binance_data import latest_closed
-from .strategy import indicators, is_entry
+from .strategy import indicators, add_hourly_filter, is_entry
 from .risk import Risk
 
 STATE = Path("runtime/paper_state.json")
@@ -18,16 +18,18 @@ def run(symbols, cfg=Config(), poll_seconds=60):
     while True:
         prices, frames = {}, {}
         for s in symbols:
-            df = latest_closed(s, "15m", 150)
-            h1 = latest_closed(s, "1h", 100)
-            if len(df) < 60 or len(h1) < 55: continue
-            frames[s] = indicators(df).dropna()
-            prices[s] = float(df.iloc[-1].close)
+            m15 = latest_closed(s, "15m", 180)
+            h1 = latest_closed(s, "1h", 120)
+            if len(m15) < 60 or len(h1) < 55:
+                continue
+            frames[s] = add_hourly_filter(m15, h1).dropna()
+            prices[s] = float(m15.iloc[-1].close)
         equity = cash + sum(p["qty"]*prices.get(s,p["entry"]) for s,p in positions.items())
         if not risk.mark(equity):
             print("CIRCUIT BREAKER — halted. Manual review required.")
             break
         for s, f in frames.items():
+            if f.empty: continue
             row = f.iloc[-1]
             stamp = str(row.timestamp)
             if seen.get(s) == stamp: continue
@@ -37,12 +39,14 @@ def run(symbols, cfg=Config(), poll_seconds=60):
                 p["peak"] = max(p["peak"], float(row.high))
                 p["stop"] = max(p["stop"], p["peak"]-cfg.atr_trail_multiple*float(row.atr))
                 if float(row.low) <= p["stop"] or row.ema20 < row.ema50:
-                    fill = float(row.close)*(1-cfg.slippage_rate)
+                    stop_hit = float(row.low) <= p["stop"]
+                    fill = (p["stop"] if stop_hit else float(row.close))*(1-cfg.slippage_rate)
                     gross = p["qty"]*fill
                     fee = gross*cfg.fee_rate
                     cash += gross-fee
-                    event = {"time":stamp,"symbol":s,"side":"SELL_SIM","price":fill,"qty":p["qty"],"fee":fee}
-                    _log(event); del positions[s]
+                    _log({"time":stamp,"symbol":s,"side":"SELL_SIM","price":fill,"qty":p["qty"],"fee":fee,
+                          "reason":"stop" if stop_hit else "trend_exit"})
+                    del positions[s]
             elif len(positions) < cfg.max_positions and is_entry(row):
                 px = float(row.close)*(1+cfg.slippage_rate)
                 stop = px-cfg.atr_stop_multiple*float(row.atr)
@@ -62,5 +66,4 @@ def run(symbols, cfg=Config(), poll_seconds=60):
         time.sleep(poll_seconds)
 
 def _log(event):
-    row=pd.DataFrame([event])
-    row.to_csv(EVENTS,index=False,mode="a",header=not EVENTS.exists())
+    pd.DataFrame([event]).to_csv(EVENTS,index=False,mode="a",header=not EVENTS.exists())
