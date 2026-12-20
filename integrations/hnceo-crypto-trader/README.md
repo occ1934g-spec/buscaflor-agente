@@ -21,7 +21,7 @@ pip install -r requirements.txt
 ## Fetch history and backtest
 ```bash
 python -m trader.cli fetch --symbol BTC/USDT --days 365
-python -m trader.cli backtest --symbol BTC/USDT --data data/BTC_USDT_15m.csv
+python -m trader.cli backtest --symbol BTC/USDT --data data/BTC_USDT_15m.csv --hourly data/BTC_USDT_1h.csv
 ```
 Repeat for ETH and SOL. Backtest is per-symbol in this initial release; do not sum individual returns as if capital were independent.
 
