@@ -11,7 +11,7 @@ A small Node.js 20+ service that gives trusted HNCEO HQ applications a secure se
 - `POST /api/research` — start an asynchronous multi-source research task.
 - `GET /api/research/:requestId` — check the task status/result.
 - `GET /api/usage` — read Tavily account usage.
-- `POST /api/intelligence/scan` — run a five-area scan across business, finance/payments, tenders, blockchain, and security/fraud.
+- `POST /api/intelligence/business` — focused four-part business scan: market/customer demand, competitors, revenue opportunities, and partnerships (four Tavily searches).\n- `POST /api/intelligence/scan` — run a five-area scan across business, finance/payments, tenders, blockchain, and security/fraud.
 - `GET /health` — process health check (no credentials returned).
 
 ## Architecture
